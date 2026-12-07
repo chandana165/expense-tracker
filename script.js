@@ -1,34 +1,7 @@
 
-let transactions = [
-    {
-        id: 1,
-        title: "Salary",
-        amount: 25000,
-        type: "income",
-        category: "Salary"
-    },
-    {
-        id: 2,
-        title: "Shopping",
-        amount: 3000,
-        type: "expense",
-        category: "Shopping"
-    },
-    {
-        id: 3,
-        title: "Food",
-        amount: 2000,
-        type: "expense",
-        category: "Food"
-    },
-    {
-        id: 4,
-        title: "Freelance",
-        amount: 5000,
-        type: "income",
-        category: "Freelance"
-    }
-];
+const STORAGE_KEY = "expenseTrackerTransactions";
+
+let transactions = [];
 
 const transactionForm = document.getElementById("transaction-form");
 const transactionList = document.getElementById("transaction-list");
@@ -39,6 +12,71 @@ const totalExpense = document.getElementById("total-expense");
 
 const filterType = document.getElementById("filter-type");
 const searchInput = document.getElementById("search-input");
+
+function loadTransactions() {
+    try {
+        const savedTransactions = localStorage.getItem(STORAGE_KEY);
+
+        if (savedTransactions !== null) {
+            const parsedTransactions = JSON.parse(savedTransactions);
+
+            if (!Array.isArray(parsedTransactions)) {
+                throw new Error("Invalid saved transaction data");
+            }
+
+            transactions = parsedTransactions;
+        } else {
+            transactions = [
+                {
+                    id: 1,
+                    title: "Salary",
+                    amount: 25000,
+                    type: "income",
+                    category: "Salary"
+                },
+                {
+                    id: 2,
+                    title: "Shopping",
+                    amount: 3000,
+                    type: "expense",
+                    category: "Shopping"
+                },
+                {
+                    id: 3,
+                    title: "Food",
+                    amount: 2000,
+                    type: "expense",
+                    category: "Food"
+                },
+                {
+                    id: 4,
+                    title: "Freelance",
+                    amount: 5000,
+                    type: "income",
+                    category: "Freelance"
+                }
+            ];
+
+            saveTransactions();
+        }
+    } catch (error) {
+        console.error("Unable to load transactions:", error);
+        transactions = [];
+        alert("Saved data could not be loaded. Starting with an empty list.");
+    }
+}
+
+function saveTransactions() {
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(transactions)
+        );
+    } catch (error) {
+        console.error("Unable to save transactions:", error);
+        alert("Unable to save data in browser storage.");
+    }
+}
 
 function calculateSummary() {
     let income = 0;
@@ -150,8 +188,8 @@ transactionForm.addEventListener("submit", function(event) {
 
     transactions.push(newTransaction);
 
+    saveTransactions();
     transactionForm.reset();
-
     updateDashboard();
 });
 
@@ -163,6 +201,7 @@ transactionList.addEventListener("click", function(event) {
             return transaction.id !== id;
         });
 
+        saveTransactions();
         updateDashboard();
     }
 });
@@ -180,4 +219,5 @@ function updateDashboard() {
     displayTransactions();
 }
 
+loadTransactions();
 updateDashboard();
