@@ -13,6 +13,10 @@ const totalExpense = document.getElementById("total-expense");
 const filterType = document.getElementById("filter-type");
 const searchInput = document.getElementById("search-input");
 
+const transactionCount = document.getElementById("transaction-count");
+const clearAllBtn = document.getElementById("clear-all-btn");
+const formMessage = document.getElementById("form-message");
+
 function loadTransactions() {
     try {
         const savedTransactions = localStorage.getItem(STORAGE_KEY);
@@ -21,10 +25,21 @@ function loadTransactions() {
             const parsedTransactions = JSON.parse(savedTransactions);
 
             if (!Array.isArray(parsedTransactions)) {
-                throw new Error("Invalid saved transaction data");
+                throw new Error("Invalid transaction data");
             }
 
-            transactions = parsedTransactions;
+            transactions = parsedTransactions.filter(transaction => {
+                return (
+                    transaction &&
+                    Number.isFinite(Number(transaction.id)) &&
+                    typeof transaction.title === "string" &&
+                    transaction.title.trim() !== "" &&
+                    Number.isFinite(Number(transaction.amount)) &&
+                    Number(transaction.amount) > 0 &&
+                    ["income", "expense"].includes(transaction.type) &&
+                    typeof transaction.category === "string"
+                );
+            });
         } else {
             transactions = [
                 {
@@ -72,9 +87,12 @@ function saveTransactions() {
             STORAGE_KEY,
             JSON.stringify(transactions)
         );
+
+        return true;
     } catch (error) {
         console.error("Unable to save transactions:", error);
-        alert("Unable to save data in browser storage.");
+        alert("Unable to save data. Browser storage may be unavailable or full.");
+        return false;
     }
 }
 
@@ -95,6 +113,15 @@ function calculateSummary() {
     totalIncome.textContent = `₹${income.toFixed(2)}`;
     totalExpense.textContent = `₹${expenses.toFixed(2)}`;
     totalBalance.textContent = `₹${balance.toFixed(2)}`;
+}
+
+function updateTransactionCount() {
+    const count = transactions.length;
+
+    transactionCount.textContent =
+        `${count} ${count === 1 ? "transaction" : "transactions"}`;
+
+    clearAllBtn.disabled = count === 0;
 }
 
 function displayTransactions() {
@@ -118,7 +145,12 @@ function displayTransactions() {
     if (filteredTransactions.length === 0) {
         const emptyMessage = document.createElement("li");
         emptyMessage.className = "empty-message";
-        emptyMessage.textContent = "No matching transactions found.";
+
+        emptyMessage.textContent =
+            transactions.length === 0
+                ? "No transactions yet. Add your first transaction!"
+                : "No matching transactions found.";
+
         transactionList.appendChild(emptyMessage);
         return;
     }
@@ -143,6 +175,7 @@ function displayTransactions() {
         const isIncome = transaction.type === "income";
 
         amount.className = isIncome ? "positive" : "negative";
+
         amount.textContent =
             `${isIncome ? "+" : "-"}₹${Number(transaction.amount).toFixed(2)}`;
 
@@ -150,6 +183,10 @@ function displayTransactions() {
         deleteButton.className = "delete-btn";
         deleteButton.textContent = "Delete";
         deleteButton.dataset.id = transaction.id;
+        deleteButton.setAttribute(
+            "aria-label",
+            `Delete ${transaction.title}`
+        );
 
         li.appendChild(info);
         li.appendChild(amount);
@@ -157,6 +194,11 @@ function displayTransactions() {
 
         transactionList.appendChild(li);
     });
+}
+
+function showMessage(message, type = "error") {
+    formMessage.textContent = message;
+    formMessage.className = `form-message ${type}`;
 }
 
 transactionForm.addEventListener("submit", function(event) {
@@ -167,14 +209,18 @@ transactionForm.addEventListener("submit", function(event) {
     const type = document.getElementById("type").value;
     const category = document.getElementById("category").value;
 
-    if (
-        !title ||
-        !Number.isFinite(amount) ||
-        amount <= 0 ||
-        !type ||
-        !category
-    ) {
-        alert("Please enter valid transaction details.");
+    if (!title || title.length > 60) {
+        showMessage("Please enter a title with up to 60 characters.");
+        return;
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        showMessage("Please enter a valid amount greater than zero.");
+        return;
+    }
+
+    if (!type || !category) {
+        showMessage("Please select a transaction type and category.");
         return;
     }
 
@@ -188,8 +234,15 @@ transactionForm.addEventListener("submit", function(event) {
 
     transactions.push(newTransaction);
 
-    saveTransactions();
+    if (!saveTransactions()) {
+        transactions.pop();
+        return;
+    }
+
     transactionForm.reset();
+
+    showMessage("Transaction added successfully!", "success");
+
     updateDashboard();
 });
 
@@ -197,13 +250,61 @@ transactionList.addEventListener("click", function(event) {
     if (event.target.classList.contains("delete-btn")) {
         const id = Number(event.target.dataset.id);
 
-        transactions = transactions.filter(transaction => {
-            return transaction.id !== id;
-        });
+        const transaction = transactions.find(item => item.id === id);
 
-        saveTransactions();
+        if (!transaction) {
+            return;
+        }
+
+        const confirmed = confirm(
+            `Are you sure you want to delete "${transaction.title}"?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        const previousTransactions = [...transactions];
+
+        transactions = transactions.filter(item => item.id !== id);
+
+        if (!saveTransactions()) {
+            transactions = previousTransactions;
+            return;
+        }
+
         updateDashboard();
     }
+});
+
+clearAllBtn.addEventListener("click", function() {
+    if (transactions.length === 0) {
+        return;
+    }
+
+    const confirmed = confirm(
+        "Are you sure you want to delete all transactions? This cannot be undone."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const previousTransactions = [...transactions];
+
+    transactions = [];
+
+    if (!saveTransactions()) {
+        transactions = previousTransactions;
+        return;
+    }
+
+    searchInput.value = "";
+    filterType.value = "all";
+
+    updateDashboard();
+
+    showMessage("All transactions cleared.", "success");
 });
 
 filterType.addEventListener("change", function() {
@@ -216,6 +317,7 @@ searchInput.addEventListener("input", function() {
 
 function updateDashboard() {
     calculateSummary();
+    updateTransactionCount();
     displayTransactions();
 }
 
