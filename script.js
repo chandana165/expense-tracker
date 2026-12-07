@@ -2,6 +2,10 @@
 const expenseForm = document.getElementById("expenseForm");
 const transactionList = document.getElementById("transactionList");
 
+const totalBalance = document.getElementById("totalBalance");
+const totalIncome = document.getElementById("totalIncome");
+const totalExpenses = document.getElementById("totalExpenses");
+
 let transactions = [];
 
 expenseForm.addEventListener("submit", function(event) {
@@ -28,6 +32,7 @@ expenseForm.addEventListener("submit", function(event) {
     transactions.push(transaction);
 
     displayTransactions();
+    updateDashboard();
 
     expenseForm.reset();
 });
@@ -42,7 +47,6 @@ function displayTransactions() {
     }
 
     transactions.forEach(function(transaction) {
-
         const item = document.createElement("div");
         item.className = "transaction";
 
@@ -71,3 +75,24 @@ function displayTransactions() {
         transactionList.appendChild(item);
     });
 }
+
+function updateDashboard() {
+    let income = 0;
+    let expenses = 0;
+
+    transactions.forEach(function(transaction) {
+        if (transaction.type === "income") {
+            income += transaction.amount;
+        } else {
+            expenses += transaction.amount;
+        }
+    });
+
+    const balance = income - expenses;
+
+    totalIncome.textContent = "₹" + income.toLocaleString("en-IN");
+    totalExpenses.textContent = "₹" + expenses.toLocaleString("en-IN");
+    totalBalance.textContent = "₹" + balance.toLocaleString("en-IN");
+}
+
+updateDashboard();
