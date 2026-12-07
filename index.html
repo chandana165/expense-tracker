@@ -8,66 +8,89 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header class="header">
-        <h1>Expense Tracker</h1>
-        <p>Manage your income and expenses easily</p>
-    </header>
 
-    <main class="container">
-        <section class="dashboard">
-            <div class="card balance-card">
-                <h3>Total Balance</h3>
-                <h2 id="totalBalance">₹0</h2>
-            </div>
+    <div class="container">
 
-            <div class="card income-card">
-                <h3>Total Income</h3>
-                <h2 id="totalIncome">₹0</h2>
-            </div>
+        <header class="header">
+            <h1>Expense Tracker</h1>
+            <p>Manage your income and expenses easily</p>
+        </header>
 
-            <div class="card expense-card">
-                <h3>Total Expenses</h3>
-                <h2 id="totalExpenses">₹0</h2>
-            </div>
-        </section>
+        <main>
 
-        <section class="form-section">
-            <h2>Add Transaction</h2>
-            <form id="expenseForm">
-                <input type="text" id="title" placeholder="Transaction Title" required>
-                <input type="number" id="amount" placeholder="Amount" min="0.01" step="0.01" required>
+            <section class="dashboard">
+                <h2>My Dashboard</h2>
 
-                <select id="type" required>
-                    <option value="">Select Type</option>
-                    <option value="income">Income</option>
-                    <option value="expense">Expense</option>
-                </select>
+                <div class="cards">
 
-                <select id="category" required>
-                    <option value="">Select Category</option>
-                    <option value="Salary">Salary</option>
-                    <option value="Food">Food</option>
-                    <option value="Shopping">Shopping</option>
-                    <option value="Transport">Transport</option>
-                    <option value="Freelance">Freelance</option>
-                    <option value="Other">Other</option>
-                </select>
+                    <div class="card balance">
+                        <h3>Total Balance</h3>
+                        <p id="total-balance">₹0.00</p>
+                    </div>
 
-                <button type="submit">Add Transaction</button>
-            </form>
-        </section>
+                    <div class="card income">
+                        <h3>Total Income</h3>
+                        <p id="total-income">₹0.00</p>
+                    </div>
 
-        <section class="transactions-section">
-            <h2>Recent Transactions</h2>
-            <div class="transaction-list" id="transactionList">
-                <p class="empty-message">No transactions added yet.</p>
-            </div>
-        </section>
-    </main>
+                    <div class="card expense">
+                        <h3>Total Expenses</h3>
+                        <p id="total-expense">₹0.00</p>
+                    </div>
 
-    <footer>
-        <p>© 2026 Expense Tracker. All rights reserved.</p>
-    </footer>
+                </div>
+            </section>
+
+            <section class="transaction-section">
+                <h2>Add New Transaction</h2>
+
+                <form id="transaction-form">
+
+                    <div class="form-group">
+                        <label for="title">Transaction Title</label>
+                        <input type="text" id="title" placeholder="Enter title" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="amount">Amount</label>
+                        <input type="number" id="amount" placeholder="Enter amount" min="0.01" step="0.01" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="type">Transaction Type</label>
+                        <select id="type" required>
+                            <option value="">Select Type</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" required>
+                            <option value="">Select Category</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Food">Food</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Travel">Travel</option>
+                            <option value="Freelance">Freelance</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <button type="submit">Add Transaction</button>
+
+                </form>
+            </section>
+
+            <section class="transactions">
+                <h2>Transaction History</h2>
+                <ul class="transaction-list" id="transaction-list"></ul>
+            </section>
+
+        </main>
+
+    </div>
 
     <script src="script.js"></script>
 </body>

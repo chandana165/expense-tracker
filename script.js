@@ -1,14 +1,100 @@
 
-const expenseForm = document.getElementById("expenseForm");
-const transactionList = document.getElementById("transactionList");
+let transactions = [
+    {
+        id: 1,
+        title: "Salary",
+        amount: 25000,
+        type: "income",
+        category: "Salary"
+    },
+    {
+        id: 2,
+        title: "Shopping",
+        amount: 3000,
+        type: "expense",
+        category: "Shopping"
+    },
+    {
+        id: 3,
+        title: "Food",
+        amount: 2000,
+        type: "expense",
+        category: "Food"
+    },
+    {
+        id: 4,
+        title: "Freelance",
+        amount: 5000,
+        type: "income",
+        category: "Freelance"
+    }
+];
 
-const totalBalance = document.getElementById("totalBalance");
-const totalIncome = document.getElementById("totalIncome");
-const totalExpenses = document.getElementById("totalExpenses");
+const transactionForm = document.getElementById("transaction-form");
+const transactionList = document.getElementById("transaction-list");
 
-let transactions = [];
+const totalBalance = document.getElementById("total-balance");
+const totalIncome = document.getElementById("total-income");
+const totalExpense = document.getElementById("total-expense");
 
-expenseForm.addEventListener("submit", function(event) {
+function calculateSummary() {
+    let income = 0;
+    let expenses = 0;
+
+    transactions.forEach(transaction => {
+        if (transaction.type === "income") {
+            income += Number(transaction.amount);
+        } else if (transaction.type === "expense") {
+            expenses += Number(transaction.amount);
+        }
+    });
+
+    let balance = income - expenses;
+
+    totalIncome.textContent = `₹${income.toFixed(2)}`;
+    totalExpense.textContent = `₹${expenses.toFixed(2)}`;
+    totalBalance.textContent = `₹${balance.toFixed(2)}`;
+}
+
+function displayTransactions() {
+    transactionList.innerHTML = "";
+
+    if (transactions.length === 0) {
+        transactionList.innerHTML =
+            '<li class="empty-message">No transactions found.</li>';
+        return;
+    }
+
+    transactions.forEach(transaction => {
+        const li = document.createElement("li");
+        li.classList.add("transaction");
+
+        const amountClass =
+            transaction.type === "income" ? "positive" : "negative";
+
+        const sign =
+            transaction.type === "income" ? "+" : "-";
+
+        li.innerHTML = `
+            <div class="transaction-info">
+                <h3>${transaction.title}</h3>
+                <p>${transaction.category}</p>
+            </div>
+
+            <span class="${amountClass}">
+                ${sign}₹${Number(transaction.amount).toFixed(2)}
+            </span>
+
+            <button class="delete-btn" data-id="${transaction.id}">
+                Delete
+            </button>
+        `;
+
+        transactionList.appendChild(li);
+    });
+}
+
+transactionForm.addEventListener("submit", function(event) {
     event.preventDefault();
 
     const title = document.getElementById("title").value.trim();
@@ -21,7 +107,7 @@ expenseForm.addEventListener("submit", function(event) {
         return;
     }
 
-    const transaction = {
+    const newTransaction = {
         id: Date.now(),
         title: title,
         amount: amount,
@@ -29,70 +115,28 @@ expenseForm.addEventListener("submit", function(event) {
         category: category
     };
 
-    transactions.push(transaction);
+    transactions.push(newTransaction);
 
-    displayTransactions();
+    transactionForm.reset();
+
     updateDashboard();
-
-    expenseForm.reset();
 });
 
-function displayTransactions() {
-    transactionList.innerHTML = "";
+transactionList.addEventListener("click", function(event) {
+    if (event.target.classList.contains("delete-btn")) {
+        const id = Number(event.target.dataset.id);
 
-    if (transactions.length === 0) {
-        transactionList.innerHTML =
-            '<p class="empty-message">No transactions added yet.</p>';
-        return;
+        transactions = transactions.filter(transaction => {
+            return transaction.id !== id;
+        });
+
+        updateDashboard();
     }
-
-    transactions.forEach(function(transaction) {
-        const item = document.createElement("div");
-        item.className = "transaction";
-
-        const info = document.createElement("div");
-        info.className = "transaction-info";
-
-        const title = document.createElement("strong");
-        title.textContent = transaction.title;
-
-        const category = document.createElement("small");
-        category.textContent = transaction.category;
-
-        const amount = document.createElement("span");
-
-        if (transaction.type === "income") {
-            amount.className = "positive";
-            amount.textContent = "+₹" + transaction.amount.toLocaleString("en-IN");
-        } else {
-            amount.className = "negative";
-            amount.textContent = "-₹" + transaction.amount.toLocaleString("en-IN");
-        }
-
-        info.append(title, category);
-        item.append(info, amount);
-
-        transactionList.appendChild(item);
-    });
-}
+});
 
 function updateDashboard() {
-    let income = 0;
-    let expenses = 0;
-
-    transactions.forEach(function(transaction) {
-        if (transaction.type === "income") {
-            income += transaction.amount;
-        } else {
-            expenses += transaction.amount;
-        }
-    });
-
-    const balance = income - expenses;
-
-    totalIncome.textContent = "₹" + income.toLocaleString("en-IN");
-    totalExpenses.textContent = "₹" + expenses.toLocaleString("en-IN");
-    totalBalance.textContent = "₹" + balance.toLocaleString("en-IN");
+    calculateSummary();
+    displayTransactions();
 }
 
 updateDashboard();
