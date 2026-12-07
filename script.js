@@ -37,6 +37,9 @@ const totalBalance = document.getElementById("total-balance");
 const totalIncome = document.getElementById("total-income");
 const totalExpense = document.getElementById("total-expense");
 
+const filterType = document.getElementById("filter-type");
+const searchInput = document.getElementById("search-input");
+
 function calculateSummary() {
     let income = 0;
     let expenses = 0;
@@ -49,7 +52,7 @@ function calculateSummary() {
         }
     });
 
-    let balance = income - expenses;
+    const balance = income - expenses;
 
     totalIncome.textContent = `₹${income.toFixed(2)}`;
     totalExpense.textContent = `₹${expenses.toFixed(2)}`;
@@ -59,36 +62,60 @@ function calculateSummary() {
 function displayTransactions() {
     transactionList.innerHTML = "";
 
-    if (transactions.length === 0) {
-        transactionList.innerHTML =
-            '<li class="empty-message">No transactions found.</li>';
+    const selectedFilter = filterType.value;
+    const searchText = searchInput.value.trim().toLowerCase();
+
+    const filteredTransactions = transactions.filter(transaction => {
+        const matchesFilter =
+            selectedFilter === "all" ||
+            transaction.type === selectedFilter;
+
+        const matchesSearch =
+            transaction.title.toLowerCase().includes(searchText) ||
+            transaction.category.toLowerCase().includes(searchText);
+
+        return matchesFilter && matchesSearch;
+    });
+
+    if (filteredTransactions.length === 0) {
+        const emptyMessage = document.createElement("li");
+        emptyMessage.className = "empty-message";
+        emptyMessage.textContent = "No matching transactions found.";
+        transactionList.appendChild(emptyMessage);
         return;
     }
 
-    transactions.forEach(transaction => {
+    filteredTransactions.forEach(transaction => {
         const li = document.createElement("li");
-        li.classList.add("transaction");
+        li.className = "transaction";
 
-        const amountClass =
-            transaction.type === "income" ? "positive" : "negative";
+        const info = document.createElement("div");
+        info.className = "transaction-info";
 
-        const sign =
-            transaction.type === "income" ? "+" : "-";
+        const title = document.createElement("h3");
+        title.textContent = transaction.title;
 
-        li.innerHTML = `
-            <div class="transaction-info">
-                <h3>${transaction.title}</h3>
-                <p>${transaction.category}</p>
-            </div>
+        const category = document.createElement("p");
+        category.textContent = transaction.category;
 
-            <span class="${amountClass}">
-                ${sign}₹${Number(transaction.amount).toFixed(2)}
-            </span>
+        info.appendChild(title);
+        info.appendChild(category);
 
-            <button class="delete-btn" data-id="${transaction.id}">
-                Delete
-            </button>
-        `;
+        const amount = document.createElement("span");
+        const isIncome = transaction.type === "income";
+
+        amount.className = isIncome ? "positive" : "negative";
+        amount.textContent =
+            `${isIncome ? "+" : "-"}₹${Number(transaction.amount).toFixed(2)}`;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.dataset.id = transaction.id;
+
+        li.appendChild(info);
+        li.appendChild(amount);
+        li.appendChild(deleteButton);
 
         transactionList.appendChild(li);
     });
@@ -102,7 +129,13 @@ transactionForm.addEventListener("submit", function(event) {
     const type = document.getElementById("type").value;
     const category = document.getElementById("category").value;
 
-    if (!title || !Number.isFinite(amount) || amount <= 0 || !type || !category) {
+    if (
+        !title ||
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !type ||
+        !category
+    ) {
         alert("Please enter valid transaction details.");
         return;
     }
@@ -132,6 +165,14 @@ transactionList.addEventListener("click", function(event) {
 
         updateDashboard();
     }
+});
+
+filterType.addEventListener("change", function() {
+    displayTransactions();
+});
+
+searchInput.addEventListener("input", function() {
+    displayTransactions();
 });
 
 function updateDashboard() {
